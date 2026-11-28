@@ -137,7 +137,7 @@ cust <- df %>% group_by(Customer_ID) %>%
   summarise(Income = first(Annual_Income), Debt = mean(Outstanding_Debt),
             Util = mean(Credit_Utilization_Ratio), Delay = mean(Delay_from_due_date),
             Inq = mean(Num_Credit_Inquiries), Rate = first(Interest_Rate),
-            Hist = mean(Credit_History_Months), Score = mean(as.numeric(test$Credit_Score)))
+            Hist = mean(Credit_History_Months), Score = mean(as.numeric(Credit_Score)))
 Z <- scale(cust %>% select(-Customer_ID, -Score))
 fviz_nbclust(Z, kmeans, method = "wss");
 fviz_nbclust(Z, kmeans, method = "silhouette")
