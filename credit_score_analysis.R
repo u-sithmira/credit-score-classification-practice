@@ -1,26 +1,34 @@
-# =====================================================================
-# PUSL2076 - Credit Score Classification & Customer Segmentation
-# NOTE: This R script mirrors the analysis I actually ran in Python
-# (R was not available in my sandbox). It has NOT been executed, so
-# run it and fix any small package/version issues before submitting.
-# Place train.csv in ./data/
-# =====================================================================
-library(tidyverse); library(janitor); library(caret); library(randomForest)
-library(rpart); library(nnet); library(pROC); library(cluster); library(factoextra)
-library(corrplot); library(stringr)
+
+library(tidyverse);
+library(janitor);
+library(caret);
+library(randomForest)
+library(rpart);
+library(nnet);
+library(pROC);
+library(cluster);
+library(factoextra)
+library(corrplot);
+library(stringr)
+library(dplyr)
+library(ggplot2)
+library(ggpubr)
 
 set.seed(42)
-raw <- read_csv("data/train.csv", show_col_types = FALSE)
+raw <- read_csv("credit-score-classification\\data\\raw\\train.csv", show_col_types = FALSE)
 
 # ---------------- 1. DATA UNDERSTANDING --------------------------------
-glimpse(raw); table(raw$Credit_Score)
-colSums(is.na(raw)); sum(duplicated(raw))
+glimpse(raw);
+table(raw$Credit_Score)
+colSums(is.na(raw));
+sum(duplicated(raw))
 
 # ---------------- 2. DATA PREPARATION ----------------------------------
 num_txt <- c("Age","Annual_Income","Num_of_Loan","Num_of_Delayed_Payment",
              "Changed_Credit_Limit","Outstanding_Debt",
              "Amount_invested_monthly","Monthly_Balance")
-mode_val <- function(x) { x <- x[!is.na(x)]; if (!length(x)) NA else names(sort(-table(x)))[1] }
+mode_val <- function(x) { x <- x[!is.na(x)];
+if (!length(x)) NA else names(sort(-table(x)))[1] }
 
 df <- raw %>%
   mutate(across(all_of(num_txt), ~ suppressWarnings(as.numeric(str_remove_all(.x, "_")))),
@@ -121,7 +129,7 @@ rf_res <- metrics(predict(rf, test), predict(rf, test, type = "prob"), test$Cred
 
 lr_res$cm; dt_res$cm; rf_res$cm            # accuracy, per-class precision/recall
 c(LR = lr_res$auc, DT = dt_res$auc, RF = rf_res$auc)
-varImp(rf)                                  # feature importance
+varImp(rf)                                # feature importance
 plot(varImp(rf), top = 12)
 
 # ---------------- 6. MODELLING: CLUSTERING ----------------------------
@@ -129,9 +137,10 @@ cust <- df %>% group_by(Customer_ID) %>%
   summarise(Income = first(Annual_Income), Debt = mean(Outstanding_Debt),
             Util = mean(Credit_Utilization_Ratio), Delay = mean(Delay_from_due_date),
             Inq = mean(Num_Credit_Inquiries), Rate = first(Interest_Rate),
-            Hist = mean(Credit_History_Months), Score = mean(as.numeric(Credit_Score)))
+            Hist = mean(Credit_History_Months), Score = mean(as.numeric(test$Credit_Score)))
 Z <- scale(cust %>% select(-Customer_ID, -Score))
-fviz_nbclust(Z, kmeans, method = "wss"); fviz_nbclust(Z, kmeans, method = "silhouette")
+fviz_nbclust(Z, kmeans, method = "wss");
+fviz_nbclust(Z, kmeans, method = "silhouette")
 km <- kmeans(Z, centers = 2, nstart = 25)
 cust$Cluster <- km$cluster
 cust %>% group_by(Cluster) %>% summarise(across(-Customer_ID, mean), N = n())
