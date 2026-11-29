@@ -24,10 +24,10 @@ dataset %>%
 
 dataset <- dataset %>%
   group_by(Customer_ID) %>%
-  summarise(
-    Age = names(which.max(table(Age))),
-    .groups = "drop"
-  )
+  mutate(
+    Age = names(which.max(table(Age)))
+  ) %>%
+  ungroup()
 
 dataset %>%
   summarise(
@@ -36,3 +36,15 @@ dataset %>%
     unique_CustomerAges = n_distinct(paste(Customer_ID, Age))
   )
 unique(dataset$Age)
+
+dataset <- dataset %>%
+  mutate(Age = case_when(
+    Age == "41_" ~ "41",
+    Age == "44_" ~ "44",
+    TRUE ~ Age
+  ))
+unique(dataset$Age)
+
+table(dataset$Age)
+
+dataset$Age <- as.numeric(dataset$Age)
