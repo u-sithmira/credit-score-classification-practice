@@ -25,3 +25,5 @@ table(merged$Credit_Score)
 
 write.csv(merged, "../data/raw/Credit-Score-Analysis.csv", row.names = FALSE)
 rm(merged)
+
+

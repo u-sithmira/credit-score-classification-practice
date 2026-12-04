@@ -148,13 +148,25 @@ dataset <- dataset %>%
     Age = validate_range(Age, 18, 100)
   )
 
-# Assign representative age for each customer
+# Fill missing ages using the customer mode, then the overall median
+median_age <- round(safe_median(dataset$Age))
+
 dataset <- dataset %>%
+  mutate(age_was_missing = is.na(Age)) %>%
   group_by(Customer_ID) %>%
-  mutate(
-    Age = get_mode(Age)
-  ) %>%
-  ungroup()
+  mutate(customer_age = {
+    counts <- table(Age)
+    most_frequent <- names(counts)[counts == max(c(0L, counts))]
+    
+    if (is.na(first(Customer_ID)) || length(most_frequent) != 1L) {
+      NA_real_
+    } else {
+      as.numeric(most_frequent)
+    }
+  }) %>%
+  ungroup() %>%
+  mutate(Age = coalesce(Age, customer_age, median_age)) %>%
+  select(-customer_age)
 
 # Validate
 summary(dataset$Age)
